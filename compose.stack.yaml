@@ -1,0 +1,74 @@
+services:
+    # 机器人 + Control API：与 compose.yaml 共用 .env、config/、sessions/、diagnostics/
+    microsoft-rewards-script:
+        build:
+            context: .
+        image: microsoft-rewards-script:local
+        container_name: microsoft-rewards-script
+        restart: unless-stopped
+        stop_grace_period: 60s
+        env_file:
+            - .env
+        environment:
+            TZ: 'Asia/Shanghai'
+            NODE_ENV: 'production'
+            # Control API 供面板读取状态 /points /logs /events 等
+            API_MODE: 'true'
+            API_TOKEN: '${API_TOKEN:?请在 .env 中设置 API_TOKEN}'
+            # 面板的「配置」「定时」页需要写权限；不需要可以删掉这几行
+            API_ALLOW_CONFIG_WRITE: 'true'
+            API_ALLOW_CONFIG_REVEAL: 'true'
+            # 允许面板修改定时（写 config/schedule.json 并应用到容器 cron）
+            API_ALLOW_SCHEDULE_WRITE: 'true'
+            # 首次启动先不自动跑，避免 15 个账号在容器起来时立刻开始
+            RUN_ON_START: 'false'
+            CRON_SCHEDULE: '0 8 * * *'
+        volumes:
+            - ./config:/usr/src/microsoft-rewards-script/config
+            - ./diagnostics:/usr/src/microsoft-rewards-script/diagnostics
+            - ./sessions:/usr/src/microsoft-rewards-script/sessions
+        ports:
+            # 只暴露到宿主机回环，面板通过内部网络访问
+            - '127.0.0.1:3010:3010'
+        networks:
+            - rewards
+        security_opt:
+            - no-new-privileges:true
+        healthcheck:
+            test: ['CMD-SHELL', 'scripts/docker/healthcheck.sh']
+            interval: 60s
+            timeout: 5s
+            retries: 3
+            start_period: 30s
+
+    # 面板：mgrimace/rewards-dashboard + 本地汉化层
+    rewards-dashboard:
+        build:
+            context: ./rewards-dashboard/rewards-dashboard
+        image: rewards-dashboard:local
+        container_name: rewards-dashboard
+        restart: unless-stopped
+        depends_on:
+            - microsoft-rewards-script
+        environment:
+            CONTROL_API_URL: 'http://microsoft-rewards-script:3010'
+            CONTROL_API_TOKEN: '${API_TOKEN}'
+            TZ: 'Asia/Shanghai'
+            DASHBOARD_TITLE: 'Microsoft Rewards'
+            # 面板界面语言：默认 zh-CN；设为 en 可恢复英文
+            DASHBOARD_LANGUAGE: 'zh-CN'
+            # 两个都非空时启用浏览器 Basic Auth，建议在局域网也打开
+            DASHBOARD_USERNAME: '${DASHBOARD_USERNAME:-}'
+            DASHBOARD_PASSWORD: '${DASHBOARD_PASSWORD:-}'
+        volumes:
+            - ./dashboard-data:/data
+        ports:
+            - '8890:8890'
+        networks:
+            - rewards
+        security_opt:
+            - no-new-privileges:true
+
+networks:
+    rewards:
+        driver: bridge

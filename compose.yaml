@@ -30,13 +30,13 @@ services:
             # ── Control API server ──────────────────────────────────
             # API_MODE starts the Control API; it does not select the Rewards task transport.
             # Both API_MODE values support CONFIG_REWARDS_MODE=api or browser.
-            #API_MODE: 'true'
-            #API_TOKEN: '${API_TOKEN}'             # required for API mode, see env.example
+            API_MODE: 'true'
+            API_TOKEN: '${API_TOKEN}' # required for API mode, see env.example
             # API write/reveal capabilities are separate opt-ins and are off by default.
-            #API_ALLOW_SCHEDULE_WRITE: 'true'
-            #API_ALLOW_ENV_OVERRIDES: 'true'
-            #API_ALLOW_CONFIG_REVEAL: 'true'
-            #API_ALLOW_CONFIG_WRITE: 'true'
+            API_ALLOW_SCHEDULE_WRITE: 'true'
+            API_ALLOW_ENV_OVERRIDES: 'true'
+            API_ALLOW_CONFIG_REVEAL: 'true'
+            API_ALLOW_CONFIG_WRITE: 'true'
 
             #  ── Configuration ──────────────────────────────────────
             # Uncomment to override config.json settings; see README.md.
