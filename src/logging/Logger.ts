@@ -5,6 +5,7 @@ import { errorDiagnostic } from '../util/ErrorDiagnostic'
 import type { LogFilter } from '../config/Config'
 import { emitControlEvent, type DomainEvent } from './LogEvent'
 import { sanitizeLogMessage } from './LogMessage'
+import { translateLogMessage } from './LogTranslation'
 import { resolveLogColor, type LogColor } from './LogStyle'
 import { formatLogLine, writeConsoleLog } from '../../scripts/lib/logging.cjs'
 import { eventLogLevel } from './LogLevel'
@@ -88,7 +89,7 @@ export class Logger {
         if (level === 'debug' && !debugEnabled && !trackedEvent) return
 
         const now = new Date().toISOString()
-        const formatted = formatMessage(message, debugEnabled)
+        const formatted = translateLogMessage(formatMessage(message, debugEnabled))
         const userName = this.bot.currentAccountEmail || this.bot.userData.userName || 'MAIN'
         const cleanMsg = formatLogLine({
             ts: now,
