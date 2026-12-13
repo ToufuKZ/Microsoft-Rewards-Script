@@ -326,6 +326,8 @@ export const logTranslations: Readonly<Record<string, string>> = {
     'Error while solving activity "{{0}}" | message={{1}}': '处理活动 “{{0}}” 时出错 | message={{1}}',
     'User data source unavailable | via={{0}} | path={{1}} | attempt={{2}}/{{3}} | elapsedMs={{4}} | remainingMs={{5}} | message={{6}}':
         '用户数据源不可用 | via={{0}} | path={{1}} | attempt={{2}}/{{3}} | elapsedMs={{4}} | remainingMs={{5}} | message={{6}}',
+    'Dashboard data fetch failed; retrying | round={{0}}/{{1}} | message={{2}}':
+        '仪表盘数据获取失败，正在重试 | round={{0}}/{{1}} | message={{2}}',
     'Account information observed | level={{0}} | pointsProgress={{1}} | pointsRemaining={{2}} | lifetimeEarn={{3}}':
         '已获取账号信息 | level={{0}} | pointsProgress={{1}} | pointsRemaining={{2}} | lifetimeEarn={{3}}',
     'Account balance observed | currentBalance={{0}} | initialPoints={{1}}':
