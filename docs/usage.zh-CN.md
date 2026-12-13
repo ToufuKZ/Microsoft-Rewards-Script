@@ -144,6 +144,59 @@ ACCOUNT_2_EMAIL=another@example.com
 - Rewards 运行时区由浏览器提供；Docker 的调度使用 `TZ`。
 - 支持 HTTP、HTTPS 和不带认证的 SOCKS 代理。
 
+### 手动追加账号
+
+账号只来自 `.env`，没有单独的账号文件。追加一个账号：
+
+1. 在 `.env` 末尾按下一个空闲编号补一组配置（槽位可跳过，编号必须唯一）：
+
+    ```dotenv
+    # Account 22
+    ACCOUNT_22_EMAIL=user@outlook.com
+    ACCOUNT_22_PASSWORD=your-password
+    ACCOUNT_22_GEO_LOCALE=cn
+    ACCOUNT_22_LANG_CODE=zh-CN
+    #ACCOUNT_22_TOTP_SECRET=
+    #ACCOUNT_22_RECOVERY_EMAIL=
+    ```
+
+2. 重启读取配置的进程：裸机重启脚本即可；Docker 用
+   `docker compose -f compose.stack.yaml up -d --force-recreate microsoft-rewards-script`
+   （`restart` 不会重新加载 `.env`）。
+
+3. 用 `npm run api` 启动的 Control API 可以用 `GET /accounts` 确认账号槽位数量。
+
+注意事项：
+
+- 值只做首尾去空白、成对引号剥离，`+`、`#`、`$` 都按字面保留；密码首尾不要有空格。
+- `.env` 不支持行内注释，`ACCOUNT_N_*` 后面的 `#` 会被当成密码的一部分。
+- 没有会话时首次运行会尝试登录，遇到邮箱验证码/设备验证需要在有 TTY 的终端里跑一次。
+- 如果手里有旧版会话文件，可以放进 `old_sessions/sessions/<邮箱>/` 后用
+  `npm run import:sessions` 批量转换（见[从 v3/v4 迁移会话](#从-v3v4-迁移会话)）。
+
+### 导出 Cookie
+
+已保存的会话存在 `sessions/sessions.db`，用 `npm run session-cookies` 导出：
+
+```bash
+# Playwright/Patchright storageState（JSON）
+npm run session-cookies -- export user@outlook.com --platform desktop --out ./desktop.json
+
+# curl / wget / yt-dlp 可用的 Netscape cookies.txt
+npm run session-cookies -- export user@outlook.com --format netscape --out ./cookies.txt
+
+# 直接作为 Cookie 请求头（输出到 stdout，便于管道）
+npm run session-cookies -- export user@outlook.com --format header | head -c 80
+
+# 桌面 + 移动一起导出为 { "desktop": …, "mobile": … }
+npm run session-cookies -- export user@outlook.com --platform both --out ./both.json
+```
+
+- 默认平台 `desktop`，默认格式 `json`；`--platform both` 只支持 `json`。
+- 写入文件时自动设为 `600` 权限；输出到 stdout 时不会有额外提示混进管道。
+- 命令会打印每个平台的 Cookie 数量、指纹是否存在、最后更新时间。
+- **Cookie 等同登录凭证**：不要提交到仓库、不要贴到聊天里，导出文件用完请删除。
+
 ### 只登录不做任务
 
 **通过 API：** 对全部账号或指定槽位执行[重新生成会话](control-api.md#regenerate-sessions)。
@@ -420,6 +473,16 @@ RSS 选择器遵循 `rss`、`rss.<站点>` 或 `rss.<站点>.<栏目>`，清单�
 - 由奖励、结果访问和 MSN 阅读打开的弹窗会在每次点击后清理。
 - 诊断保存在 `diagnostics/`，分享前请先检查内容。
 
+**日志语言**
+
+本分支默认把日志正文翻译成简体中文，对照表在 `src/logging/LogTranslations.ts`。
+
+- 设置 `LOG_LANGUAGE=en` 可切回英文原文；其它取值（或未设置）都按中文处理。
+- 只翻译消息正文，`ACCOUNT-START`、`SEARCH` 这类标题保持英文，方便按标题过滤和检索。
+- `debug` 级别（`-dev` 或 `debugLogs=true`）尚未翻译，仍输出英文。
+- 过滤用的 `keywords`、`regexPatterns` 匹配的是翻译后的文本，请按中文关键词改写。
+- 异常对象里的原始英文（例如登录失败时的 `Error.message`）会原样保留。
+
 **日志过滤**
 
 控制台输出用 `consoleLogFilter`，通知用 `webhook.webhookLogFilter`。
@@ -429,7 +492,7 @@ RSS 选择器遵循 `rss`、`rss.<站点>` 或 `rss.<站点>.<栏目>`，清单�
 | `enabled`       | 默认 `false`；`true` 开启过滤。                      |
 | `mode`          | `"whitelist"` 保留匹配项，`"blacklist"` 移除匹配项。 |
 | `levels`        | `["info", "warn", "error"]`，也支持 `"debug"`。      |
-| `keywords`      | `["Finished account"]`                               |
+| `keywords`      | `["账号处理完毕"]`                                   |
 | `regexPatterns` | `["SEARCH-.*"]`                                      |
 
 任一等级、关键词或正则命中即算匹配。控制台调试输出仍需 `debugLogs=true` 或 `-dev`。
@@ -532,6 +595,8 @@ node dist/config/ConfigEnvOverrides.js list --format env
 | `npm run kill-chrome-win`                                     | Windows：关闭内置 Chromium 实例。     |
 | `npm run install:browser`                                     | 安装匹配版本的 Chromium。             |
 | `npm run build`                                               | 编译并复制运行时资源。                |
+| `npm run import:sessions`                                     | 把 v3/v4 的会话文件导入 v5 会话库。   |
+| `npm run session-cookies`                                     | 导出某账号已保存的 Cookie。           |
 | `npm run pre-build`                                           | 安装锁定依赖和匹配的 Chromium。       |
 | `npm run create-docker`                                       | 构建 Docker 镜像。                    |
 | `npm run check`                                               | 构建、API 类型检查、lint 与格式检查。 |
@@ -553,6 +618,25 @@ node dist/config/ConfigSync.js sync --patch
 ```
 
 4. 重启机器人/API。Docker 下执行 `docker compose up -d --build`。
+
+### 从 v3/v4 迁移会话
+
+旧版把会话存成 `sessions/<邮箱>/session_<平台>.json`，v5 改存 SQLite（`sessions/sessions.db`）。
+用导入脚本转换，可以省掉重新登录和邮箱验证码：
+
+```bash
+# 1) 先把要迁移的账号写进 .env（LANG_CODE / GEO_LOCALE 之后要保持不变）
+# 2) 先预览，再写入
+PLAYWRIGHT_BROWSERS_PATH=0 npm run import:sessions -- --from old_sessions/sessions --dry-run
+PLAYWRIGHT_BROWSERS_PATH=0 npm run import:sessions -- --from old_sessions/sessions
+```
+
+- 只导入 `.env` 中已配置的账号；`--email` 限定单个账号，`--platform desktop|mobile` 只导一侧，`--force` 覆盖已有会话。
+- Cookie 会按 Microsoft/Bing/MSN 域名过滤并丢弃过期项；旧版指纹是 Edge 身份，v5 无法复用，导入时按账号当前语言重新生成兼容指纹。
+- 导入后不要改动该账号的 `LANG_CODE`/`GEO_LOCALE`，否则指纹不匹配，Cookie 会被丢弃并退回登录。
+- `GEO_LOCALE=auto` 时建议把 `LANG_CODE` 写成带地区的值（如 `zh-CN`），避免缓存国家后语言变化。
+- 写入前会备份 `sessions.db`；已有可用新会话的平台默认保留，除非加 `--force`。
+- 旧 Cookie 能否继续使用取决于微软侧是否认可；失效时会正常走登录流程。
 
 配置同步使用内置默认值，修补已有配置前会先备份。
 

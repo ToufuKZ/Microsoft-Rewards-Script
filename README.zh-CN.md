@@ -30,6 +30,7 @@ Microsoft Rewards 自动化脚本，提供 API 与浏览器两种模式，支持
 
 - [安装与使用](docs/usage.zh-CN.md) —— 本地/Nix/Docker 安装、账号配置、设置项、命令与排错。
 - [Control API](docs/control-api.md) —— 鉴权、接口、运行控制、定时任务与仪表板数据（英文）。
+- [面板与 Docker 双服务](docs/dashboard.zh-CN.md) —— 汉化面板、双服务 Compose 部署与升级说明。
 
 ## 快速上手
 
@@ -113,6 +114,7 @@ Docker 把配置持久化在 `./config`、会话在 `./sessions`、可选的错�
 - `src/rewards/app/actions/OtherPromotions.ts`：补上 App 面板未列出的 SAIOS `urlreward` 促销。
 - `ServerActions.bootstrap()` 在缺少 `section#dailyset` 时只告警不中断：浏览器模式从 flyout 读任务，并不依赖该节点。
 - `BING` 指向 `cn.bing.com`，并在各处 Bing 域名匹配中放行该域名。
+- 日志汉化：`src/logging/LogTranslations.ts` 提供英文↔中文对照，`LOG_LANGUAGE=en` 可切回英文原文。
 
 ## 许可
 
