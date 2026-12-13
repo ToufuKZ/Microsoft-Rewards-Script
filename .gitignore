@@ -18,3 +18,6 @@ run.cmd
 run.log
 run.ps1
 run.state
+old_sessions/
+rewards-dashboard/
+dashboard-data/

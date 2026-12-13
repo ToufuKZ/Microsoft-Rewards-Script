@@ -2,3 +2,5 @@ dist/
 node_modules/
 sessions/
 diagnostics/
+old_sessions/
+rewards-dashboard/
